@@ -3,10 +3,15 @@ import {connectWebSocketJsonRpcClient} from "../src/utils/WebSocketJsonRpcClient
 import {awaitEvent} from "../src/utils/js-util.js";
 
 describe("websocket-json-rpc",()=>{
-	it("works",async ()=>{
+	it("rpc",async ()=>{
 		class Handler {
 			constructor(connection) {
+				this.connection=connection;
 				//console.log(connection);
+			}
+
+			async dispatch() {
+				this.connection.dispatchRemoteEvent(new CustomEvent("hello",{detail: {a: 123}}));
 			}
 
 			async add(a,b) {
@@ -18,9 +23,17 @@ describe("websocket-json-rpc",()=>{
 		await server.listen(8080);
 
 		let client=await connectWebSocketJsonRpcClient("ws://localhost:8080");
+		let gotEv;
+		client.addEventListener("hello",ev=>{
+			gotEv=ev;
+		});
 
 		let res=await client.add(1,2);
 		expect(res).toEqual(3);
+
+		await client.dispatch();
+		await new Promise(r=>setTimeout(r,100));
+		expect(gotEv.detail.a).toEqual(123);
 
 		await server.close();
 	});

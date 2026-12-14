@@ -11,14 +11,23 @@ export default class WebSocketJsonRpcClient extends EventTarget {
         this.ws.onerror=ev=>this.dispatchEvent(new Event("error"));
         this.ws.onmessage=ev=>{
             let data=JSON.parse(ev.data);
-            let p=this.callPromises[data.id];
-            delete this.callPromises[data.id];
+            //console.log(data);
 
-            if (data.error)
-                p.reject(new Error(data.error));
+            if (data.id) {
+                let p=this.callPromises[data.id];
+                delete this.callPromises[data.id];
 
-            else
-                p.resolve(data.result);
+                if (data.error)
+                    p.reject(new Error(data.error));
+
+                else
+                    p.resolve(data.result);
+            }
+
+            else {
+                let ev=new CustomEvent(data.params.type,{detail: data.params.detail});
+                this.dispatchEvent(ev);
+            }
         }
 
         return new Proxy(this, {

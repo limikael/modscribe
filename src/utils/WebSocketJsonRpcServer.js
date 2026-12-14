@@ -11,17 +11,28 @@ export default class WebSocketJsonRpcServer {
 		await awaitEvent(this.wss,"listening",{rejectOn: "error"});
 
 		this.wss.on("connection",(ws, request)=>{
-			let handler=this.handlerFactory(ws,request);
-			//console.log("connection: "+ws);
+			ws.dispatchRemoteEvent=ev=>{
+				//console.log(ev.detail);
 
-			/*ws.addEventListener("close",()=>{
-				console.log("**** close detected");
-			})*/
+				ws.send(JSON.stringify({
+					params: {
+						type: ev.type,
+						detail: ev.detail
+					}
+				}));
+			}
+
+			let handler=this.handlerFactory(ws,request);
+
+			//console.log("connection: "+ws);
 
 			ws.addEventListener("message",async ev=>{
 				let data=JSON.parse(ev.data);
 				//console.log(data);
 				try {
+					if (data.method[0]=="_")
+						throw new Error("private");
+
 					let result=await handler[data.method](...data.params);
 					ws.send(JSON.stringify({
 						id: data.id,

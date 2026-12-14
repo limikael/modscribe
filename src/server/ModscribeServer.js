@@ -1,13 +1,18 @@
 import WebSocketJsonRpcServer from "../utils/WebSocketJsonRpcServer.js";
 import ModbusRTU from "modbus-serial";
+import ModbusWatch from "./ModbusWatch.js";
+import {modbusRead} from "../utils/modbus-util.js";
 
-class ModrpcServerHandler {
+class ModscribeServerHandler {
 	constructor(server, ws, request) {
 		this.server=server;
 		this.ws=ws;
 		this.request=request;
+		this.watches={};
 		ws.addEventListener("close",()=>{
-			console.log("ws close..");
+			for (let watchId of Object.keys(this.watches))
+				this.removeWatch(watchId);
+			//console.log("ws close..");
 		});
 	}
 
@@ -15,10 +20,9 @@ class ModrpcServerHandler {
 		let modbusClient=new ModbusRTU();
 		modbusClient.setID(deviceId);
 		await modbusClient.connectTCP(host,{port: port});
-		address=Number(address);
-		let res=await modbusClient.readHoldingRegisters(address-400001,1);
+		let value=await modbusRead(modbusClient,address);
 		await modbusClient.close();
-		return res.data[0];
+		return value;
 	}
 
 	async modbusWrite({host, port, deviceId, address, value}) {
@@ -32,15 +36,34 @@ class ModrpcServerHandler {
 	}
 
 	async modbusCreateWatch({host, port, deviceId, address}) {
-		let watch=new ModrpcServerWatch({host, port, deviceId, address});
+		let watch=new ModbusWatch({host, port, deviceId, address});
+		watch.id=crypto.randomUUID();
+		watch.addEventListener("change",this._handleWatchChange);
+		this.watches[watch.id]=watch;
+		return watch.id;
+	}
 
+	removeWatch(watchId) {
+		if (!this.watches[watchId])
+			return;
+
+		let watch=this.watches[watchId];
+		watch.removeEventListener("change",this._handleWatchChange);
+		watch.close();
+		delete this.watches[watchId];
+	}
+
+	_handleWatchChange=ev=>{
+		let watch=ev.target;
+		//console.log("watch change, t="+ev.target.value);
+		this.ws.dispatchRemoteEvent(new CustomEvent("change",{detail: {value: watch.value}}));
 	}
 }
 
-export default class ModrpcServer {
+export default class ModscribeServer {
 	constructor() {
 		this.rpcServer=new WebSocketJsonRpcServer((ws, request)=>{
-			return new ModrpcServerHandler(this, ws, request);
+			return new ModscribeServerHandler(this, ws, request);
 		});
 	}
 
