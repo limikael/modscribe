@@ -1,0 +1,20 @@
+{
+  "name": "modmq",
+  "version": "1.0.0",
+  "description": "",
+  "license": "ISC",
+  "author": "",
+  "type": "module",
+  "scripts": {
+    "test": "jasmine"
+  },
+  "devDependencies": {
+    "jasmine": "^7.1.0"
+  },
+  "dependencies": {
+    "aedes": "^2.1.0",
+    "mqtt": "^5.17.0",
+    "ws": "^8.23.2",
+    "modbus-serial": "^8.0.25"
+  }
+}
