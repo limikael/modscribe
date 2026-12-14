@@ -51,6 +51,7 @@ export default class WebSocketJsonRpcClient extends EventTarget {
     }
 
     close() {
+        //console.log("closing");
         this.ws.close();
         this.ws=undefined;
     }

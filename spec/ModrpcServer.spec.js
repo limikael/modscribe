@@ -13,11 +13,7 @@ describe("ModrpcServer",()=>{
 			},
 
 		    setRegister: function(addr, value, unitID) {
-		        //console.log("set register", addr, value, unitID);
 		    	registers[addr]=value;
-
-		        // Asynchronous handling supported also here
-		        //return;
 		    },
 		};
 
@@ -38,6 +34,9 @@ describe("ModrpcServer",()=>{
 		await client.modbusWrite({host: "localhost", port: 8502,	deviceId: 1, address: "400002", value: 11});
 		res=await client.modbusRead({host: "localhost", port: 8502,	deviceId: 1, address: "400002"});
 		expect(res).toEqual(11);
+
+		await client.close();
+		await new Promise(r=>setTimeout(r,100));
 
 		await server.close();
 		await promisify(modbusServer.close.bind(modbusServer))();

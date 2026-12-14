@@ -5,12 +5,16 @@ import {awaitEvent} from "../src/utils/js-util.js";
 describe("websocket-json-rpc",()=>{
 	it("works",async ()=>{
 		class Handler {
+			constructor(connection) {
+				//console.log(connection);
+			}
+
 			async add(a,b) {
 				return (a+b);
 			}
 		};
 
-		let server=new WebSocketJsonRpcServer(()=>new Handler());
+		let server=new WebSocketJsonRpcServer((connection)=>new Handler(connection));
 		await server.listen(8080);
 
 		let client=await connectWebSocketJsonRpcClient("ws://localhost:8080");
