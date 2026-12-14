@@ -35,7 +35,7 @@ class ModscribeServerHandler {
 		await modbusClient.close();
 	}
 
-	async modbusCreateWatch({host, port, deviceId, address}) {
+	async createWatch({host, port, deviceId, address}) {
 		let watch=new ModbusWatch({host, port, deviceId, address});
 		watch.id=crypto.randomUUID();
 		watch.addEventListener("change",this._handleWatchChange);
@@ -56,7 +56,7 @@ class ModscribeServerHandler {
 	_handleWatchChange=ev=>{
 		let watch=ev.target;
 		//console.log("watch change, t="+ev.target.value);
-		this.ws.dispatchRemoteEvent(new CustomEvent("change",{detail: {value: watch.value}}));
+		this.ws.dispatchRemoteEvent(new CustomEvent("watchChange",{detail: {value: watch.value}}));
 	}
 }
 

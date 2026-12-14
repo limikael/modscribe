@@ -58,13 +58,13 @@ describe("ModscribeServer",()=>{
 		let client=await connectWebSocketJsonRpcClient("ws://localhost:8080");
 		let seenChanges=[];
 
-		client.addEventListener("change",ev=>{
+		client.addEventListener("watchChange",ev=>{
 			seenChanges.push(ev.detail.value);
 			//console.log("change: "+ev.detail.value)
 		});
 
-		await client.modbusCreateWatch({host: "localhost", port: 8502,	deviceId: 1, address: "400001"});
-		let wid=await client.modbusCreateWatch({host: "localhost", port: 8502,	deviceId: 1, address: "400002"});
+		await client.createWatch({host: "localhost", port: 8502,	deviceId: 1, address: "400001"});
+		let wid=await client.createWatch({host: "localhost", port: 8502,	deviceId: 1, address: "400002"});
 		await new Promise(r=>setTimeout(r,200));
 		await client.modbusWrite({host: "localhost", port: 8502, deviceId: 1, address: "400002", value: "555"});
 		await new Promise(r=>setTimeout(r,200));
