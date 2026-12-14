@@ -9,7 +9,24 @@ export default class WebSocketJsonRpcServer {
 	async listen(port) {
 		this.wss=new WebSocketServer({port});
 		await awaitEvent(this.wss,"listening",{rejectOn: "error"});
+		this.initWss();
+	}
 
+	async attachToHttpServer(httpServer, attachPathname="/") {
+		this.wss=new WebSocketServer({noServer: true});
+		this.initWss();
+		httpServer.on("upgrade",(req, sock, head)=>{
+			const {pathname}=new URL(req.url, 'wss://base.url');
+			if (pathname!=attachPathname)
+				return;
+
+			this.wss.handleUpgrade(req, sock, head, ws=>{
+				this.wss.emit("connection",ws,req);
+			});
+		});
+	}
+
+	initWss() {
 		this.wss.on("connection",(ws, request)=>{
 			ws.dispatchRemoteEvent=ev=>{
 				//console.log(ev.detail);

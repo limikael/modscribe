@@ -6,15 +6,17 @@
   "author": "",
   "type": "module",
   "scripts": {
-    "test": "jasmine"
+    "test": "jasmine",
+    "dev": "vite example"
   },
   "devDependencies": {
-    "jasmine": "^7.1.0"
+    "jasmine": "^7.1.0",
+    "vite": "^8.4.3"
   },
   "dependencies": {
     "aedes": "^2.1.0",
+    "modbus-serial": "^8.0.25",
     "mqtt": "^5.17.0",
-    "ws": "^8.23.2",
-    "modbus-serial": "^8.0.25"
+    "ws": "^8.23.2"
   }
 }

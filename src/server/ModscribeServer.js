@@ -16,6 +16,12 @@ class ModscribeServerHandler {
 		});
 	}
 
+	async getInfo() {
+		return ({
+			info: 1234
+		});
+	}
+
 	async modbusRead({host, port, deviceId, address}) {
 		let modbusClient=new ModbusRTU();
 		modbusClient.setID(deviceId);
@@ -62,13 +68,19 @@ class ModscribeServerHandler {
 
 export default class ModscribeServer {
 	constructor() {
-		this.rpcServer=new WebSocketJsonRpcServer((ws, request)=>{
-			return new ModscribeServerHandler(this, ws, request);
-		});
+		this.rpcServer=new WebSocketJsonRpcServer(this.createHandler);
+	}
+
+	createHandler=(ws, request)=>{
+		return new ModscribeServerHandler(this, ws, request);
 	}
 
 	async listen(port) {
 		await this.rpcServer.listen(port);
+	}
+
+	async attachToHttpServer(httpServer, pathname) {
+		await this.rpcServer.attachToHttpServer(httpServer,pathname);
 	}
 
 	async close() {

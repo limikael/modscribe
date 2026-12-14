@@ -33,8 +33,16 @@ export default class WebSocketJsonRpcClient extends EventTarget {
         return new Proxy(this, {
             get: (target, property, receiver) => {
                 // Preserve actual class methods and properties
-                if (property in target)
-                    return Reflect.get(target, property, receiver)
+                if (property in target) {
+                    let value=Reflect.get(target, property, target);
+
+                    return typeof value === "function"
+                        ? value.bind(target)
+                        : value;
+                }
+
+                //if (property in target)
+                //    return Reflect.get(target, property, receiver)
 
                 // Avoid being treated as a Promise
                 if (["then","on","off"].includes(property))
