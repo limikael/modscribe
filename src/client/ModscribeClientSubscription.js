@@ -69,14 +69,23 @@
 			if (!this.client.isOpen())
 				throw new Error("client disconnected");
 
+			if (!this.watchId)
+				throw new Error("not initialized");
+
 			return await this.client.rpc.modbusWrite({
+				watchId: this.watchId,
+				value: value,
+				readback: true
+			});
+
+			/*return await this.client.rpc.modbusWrite({
 				host: this.host,
 				port: this.port,
 				deviceId: this.deviceId,
 				address: this.address,
 				value: value,
 				readback: true
-			});
+			});*/
 		}
 	}
 

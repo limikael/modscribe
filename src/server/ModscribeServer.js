@@ -22,7 +22,14 @@ class ModscribeServerHandler {
 		});
 	}
 
-	async modbusRead({host, port, deviceId, address}) {
+	async modbusRead({watchId, host, port, deviceId, address}) {
+		if (watchId) {
+			let watch=this.watches[watchId];
+			await watch.connectPromise;
+			let value=await modbusRead(watch.modbusClient,address);
+			return value;
+		}
+
 		let modbusClient=new ModbusRTU();
 		modbusClient.setID(deviceId);
 		await modbusClient.connectTCP(host,{port: port});
@@ -31,7 +38,15 @@ class ModscribeServerHandler {
 		return value;
 	}
 
-	async modbusWrite({host, port, deviceId, address, value, readback}) {
+	async modbusWrite({watchId, host, port, deviceId, address, value, readback}) {
+		if (watchId) {
+			let watch=this.watches[watchId];
+			await watch.connectPromise;
+			await modbusWrite(watch.modbusClient,address,value);
+			if (readback)
+				return await modbusRead(watch.modbusClient,address);
+		}
+
 		let modbusClient=new ModbusRTU();
 		modbusClient.setID(deviceId);
 		await modbusClient.connectTCP(host,{port: port});

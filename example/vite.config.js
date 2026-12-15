@@ -5,6 +5,6 @@ import {modscribeVitePlugin} from '../src/server/modscribe-vite-plugin.js';
 export default defineConfig({
     plugins: [
         react(),
-        modscribeVitePlugin()
+        modscribeVitePlugin({pollInterval: 100})
     ]
 });

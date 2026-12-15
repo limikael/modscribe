@@ -17,8 +17,7 @@ export async function modbusCloseServer(modbusServer) {
 	await promisify(modbusServer.close.bind(modbusServer))();
 }
 
-export function modbusCreateMockHandlers() {
-	let registers={};
+export function modbusCreateMockHandlers(registers={}) {
 	let handlers={
 		getHoldingRegister: (addr, unitId)=>registers[addr],
 	    setRegister: (addr, value, unitID)=>registers[addr]=value,

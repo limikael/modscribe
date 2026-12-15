@@ -3,7 +3,7 @@ import ReactDOM from 'react-dom/client';
 import {ModscribeProvider, useSubscription} from "../src/react/modscribe-react.jsx";
 
 function App() {
-	let subscription=useSubscription({host: "localhost", port: 502, deviceId: 1, address: "400001"});
+	let subscription=useSubscription({host: "localhost", port: 1502, deviceId: 1, address: "400001"});
 	let [writeValue,setWriteValue]=useState("");
 
 	async function handleWriteClick() {

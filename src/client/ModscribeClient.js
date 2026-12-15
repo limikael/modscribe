@@ -81,9 +81,7 @@ export default class ModscribeClient extends EventTarget {
 						});
 
 						let currentValue=await this.rpc.modbusRead({
-							host: subscription.host,
-							port: subscription.port,
-							deviceId: subscription.deviceId,
+							watchId: subscription.watchId,
 							address: subscription.address,
 						});
 

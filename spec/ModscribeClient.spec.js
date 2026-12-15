@@ -27,4 +27,27 @@ describe("ModscribeClient",()=>{
 		await server.close();
 		await modbusCloseServer(modbusServer);
 	});
+
+	it("read/write by wid",async ()=>{
+		let modbusServer=await modbusInitializeServer(modbusCreateMockHandlers({0: 123}),{port: 8502});
+		let server=await modscribeCreateListeningServer(8080);
+
+		let client=new ModscribeClient("ws://localhost:8080");
+		client.open();
+		await awaitEvent(client,"open");
+
+		let wid=await client.rpc.createWatch({host: "localhost", port: 8502, deviceId: 1, address: "400001"});
+		let v=await client.rpc.modbusRead({watchId: wid});
+		//console.log("wid: "+wid+" vv: "+v);
+
+		v=await client.rpc.modbusWrite({watchId: wid, address: "400001", value: 987, readback: true});
+		expect(v).toEqual(987);
+
+		v=await client.rpc.modbusRead({host: "localhost", port: 8502, deviceId: 1, address: "400001"});
+		expect(v).toEqual(987);
+
+		await client.close();
+		await server.close();
+		await modbusCloseServer(modbusServer);
+	});
 });
