@@ -5,48 +5,33 @@ import {awaitEvent} from "../src/utils/js-util.js";
 
 describe("ModscribeClient",()=>{
 	it("works",async ()=>{
-		let modbusServer=await modbusInitializeServer(modbusCreateMockHandlers(),{port: 8502});
+		let registers={0:1234};
+		let modbusServer=await modbusInitializeServer(modbusCreateMockHandlers(registers),{port: 8502});
 		let server=await modscribeCreateListeningServer(8080);
 
-		let client=new ModscribeClient("ws://localhost:8080");
-		client.open();
+		let client1=new ModscribeClient("ws://localhost:8080",{pollInterval: 100});
+		client1.open();
+		await awaitEvent(client1,"open");
+		let sub1=client1.getSubscription({host: "localhost", port: 8502, deviceId: 1, address: "400001"});
+		await awaitEvent(sub1,"change");
+		expect(sub1.value).toEqual(1234);
 
-		await awaitEvent(client,"open");
-		await client.rpc.modbusWrite({host: "localhost", port: 8502, deviceId: 1, address: "400001", value: 123});
+		let client2=new ModscribeClient("ws://localhost:8080");
+		client2.open();
+		await awaitEvent(client2,"open");
+		let sub2=client2.getSubscription({host: "localhost", port: 8502, deviceId: 1, address: "400001"});
+		await awaitEvent(sub2,"change");
+		expect(sub2.value).toEqual(1234);
 
-		let sub=client.getSubscription({host: "localhost", port: 8502, deviceId: 1, address: "400001"});
-		await awaitEvent(sub,"change");
-		expect(sub.value).toEqual(123);
+		sub2.value=555;
+		await new Promise(r=>setTimeout(r,500));
 
-		await sub.write(555);
+		expect(sub1.value).toEqual(555);
 
-		//await new Promise(r=>setTimeout(r,1000));
 		//let value=await sub.read();
 
-		await client.close();
-		await server.close();
-		await modbusCloseServer(modbusServer);
-	});
-
-	it("read/write by wid",async ()=>{
-		let modbusServer=await modbusInitializeServer(modbusCreateMockHandlers({0: 123}),{port: 8502});
-		let server=await modscribeCreateListeningServer(8080);
-
-		let client=new ModscribeClient("ws://localhost:8080");
-		client.open();
-		await awaitEvent(client,"open");
-
-		let wid=await client.rpc.createWatch({host: "localhost", port: 8502, deviceId: 1, address: "400001"});
-		let v=await client.rpc.modbusRead({watchId: wid});
-		//console.log("wid: "+wid+" vv: "+v);
-
-		v=await client.rpc.modbusWrite({watchId: wid, address: "400001", value: 987, readback: true});
-		expect(v).toEqual(987);
-
-		v=await client.rpc.modbusRead({host: "localhost", port: 8502, deviceId: 1, address: "400001"});
-		expect(v).toEqual(987);
-
-		await client.close();
+		await client1.close();
+		await client2.close();
 		await server.close();
 		await modbusCloseServer(modbusServer);
 	});

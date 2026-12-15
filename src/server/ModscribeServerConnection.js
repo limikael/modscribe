@@ -1,92 +1,59 @@
 import ModbusWatch from "./ModbusWatch.js";
 import {modbusRead, modbusWrite} from "../utils/modbus-util.js";
 import ModbusRTU from "modbus-serial";
+import {openModbusRegisterConnection} from "./ModbusRegisterConnection.js";
 
 export default class ModscribeServerConnection {
 	constructor(server, ws, request) {
 		this.server=server;
 		this.ws=ws;
 		this.request=request;
-		this.watches={};
-		ws.addEventListener("close",()=>{
+		this.registers={};
+		this.nextId=1;
+		/*ws.addEventListener("close",()=>{
 			for (let watchId of Object.keys(this.watches))
 				this.removeWatch(watchId);
 			//console.log("ws close..");
-		});
+		});*/
 	}
 
-	async getInfo() {
+	async registerOpen({host, port, deviceId, address, pollInterval}) {
+		let register=await openModbusRegisterConnection({host, port, deviceId, address, pollInterval});
+		register.addEventListener("change",this._handleRegisterChange);
+		register.id=this.nextId++;
+		this.registers[register.id]=register;
+
+		return {registerId: register.id, value: register.getValue()}
+	}
+
+	async registerClose(registerId) {
+		let register=this.registers[registerId];
+		if (!register)
+			throw new Error("register doesn't exist");
+
+		register.removeEventListener("change",this._handleRegisterChange);
+		register.close();
+		delete this.registers[register.id];
+	}
+
+	async registerSet(registerId, value) {
+		let register=this.registers[registerId];
+		if (!register)
+			throw new Error("register doesn't exist");
+
+		await register.setValue(value);
 		return ({
-			info: 1234
+			registerId: register.id,
+			value: register.getValue()
 		});
 	}
 
-	async modbusRead({watchId, host, port, deviceId, address}) {
-		if (watchId) {
-			let watch=this.watches[watchId];
-			await watch.connectPromise;
-			let value=await modbusRead(watch.modbusClient,address);
-			return value;
-		}
+	_handleRegisterChange=ev=>{
+		let register=this.registers[ev.target.id];
 
-		let modbusClient=new ModbusRTU();
-		modbusClient.setID(deviceId);
-		await modbusClient.connectTCP(host,{port: port});
-		let value=await modbusRead(modbusClient,address);
-		await modbusClient.close();
-		return value;
-	}
-
-	async modbusWrite({watchId, host, port, deviceId, address, value, readback}) {
-		if (watchId) {
-			let watch=this.watches[watchId];
-			await watch.connectPromise;
-			await modbusWrite(watch.modbusClient,address,value);
-			if (readback)
-				return await modbusRead(watch.modbusClient,address);
-		}
-
-		let modbusClient=new ModbusRTU();
-		modbusClient.setID(deviceId);
-		await modbusClient.connectTCP(host,{port: port});
-		address=Number(address);
-		//console.log("writing");
-		//await modbusClient.writeRegister(address-400001,value);
-		await modbusWrite(modbusClient,address,value);
-
-		let res;
-		if (readback)
-			res=await modbusRead(modbusClient,address);
-
-		await modbusClient.close();
-
-		return res;
-	}
-
-	async createWatch({host, port, deviceId, address}) {
-		let watch=new ModbusWatch({host, port, deviceId, address, pollInterval: this.server.pollInterval});
-		watch.id=crypto.randomUUID();
-		watch.addEventListener("change",this._handleWatchChange);
-		this.watches[watch.id]=watch;
-		return watch.id;
-	}
-
-	removeWatch(watchId) {
-		if (!this.watches[watchId])
-			return;
-
-		let watch=this.watches[watchId];
-		watch.removeEventListener("change",this._handleWatchChange);
-		watch.close();
-		delete this.watches[watchId];
-	}
-
-	_handleWatchChange=ev=>{
-		let watch=ev.target;
-		//console.log("watch change, t="+ev.target.value);
-		this.ws.dispatchRemoteEvent(new CustomEvent("watchChange",{detail: {
-			watchId: watch.id,
-			value: watch.value,
+		this.ws.dispatchRemoteEvent(new CustomEvent("registerChange",{detail: {
+			registerId: register.id,
+			value: register.getValue()
 		}}));
 	}
 }

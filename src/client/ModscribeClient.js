@@ -2,10 +2,13 @@ import WebSocketJsonRpcClient from "../utils/WebSocketJsonRpcClient.js";
 import ModscribeClientSubscription, {getSubscriptionKey} from "./ModscribeClientSubscription.js";
 
 export default class ModscribeClient extends EventTarget {
-	constructor(url) {
+	constructor(url, {pollInterval}={}) {
 		super();
 		this.url=url;
 		this.subscriptions={};
+		this.pollInterval=pollInterval;
+		if (!this.pollInterval)
+			this.pollInterval=1000;
 	}
 
 	open() {
@@ -14,13 +17,14 @@ export default class ModscribeClient extends EventTarget {
 
 		this.rpc=new WebSocketJsonRpcClient(this.url);
 		this.rpc.addEventListener("open",this.handleOpen)
-		this.rpc.addEventListener("watchChange",this.handleWatchChange);
+		this.rpc.addEventListener("registerChange",this.handleRegisterChange);
 	}
 
-	handleWatchChange=ev=>{
+	handleRegisterChange=ev=>{
+		//console.log("reg change... ",ev.detail);
 		try {
 			for (let subscription of Object.values(this.subscriptions)) {
-				if (ev.detail.watchId==subscription.watchId) {
+				if (ev.detail.registerId==subscription.registerId) {
 					subscription.notifyExternalChange(ev.detail.value);
 				}
 			}
@@ -72,20 +76,19 @@ export default class ModscribeClient extends EventTarget {
 
 			if (this.isOpen()) {
 				for (let subscription of Object.values(this.subscriptions)) {
-					if (!subscription.watchId) {
-						subscription.watchId=await this.rpc.createWatch({
+					if (!subscription.registerId) {
+						let regInfo=await this.rpc.registerOpen({
 							host: subscription.host,
 							port: subscription.port,
 							deviceId: subscription.deviceId,
 							address: subscription.address,
+							pollInterval: this.pollInterval
 						});
 
-						let currentValue=await this.rpc.modbusRead({
-							watchId: subscription.watchId,
-							address: subscription.address,
-						});
+						//console.log(regInfo);
 
-						subscription.notifyExternalChange(currentValue);
+						subscription.registerId=regInfo.registerId;
+						subscription.notifyExternalChange(regInfo.value);
 						subscription.notifyOpen();
 					}
 				}

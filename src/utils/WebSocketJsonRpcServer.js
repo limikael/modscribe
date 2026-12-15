@@ -50,6 +50,9 @@ export default class WebSocketJsonRpcServer {
 					if (data.method[0]=="_")
 						throw new Error("private");
 
+					if (!handler[data.method])
+						throw new Error("Method doesn't exist: "+data.method);
+
 					let result=await handler[data.method](...data.params);
 					ws.send(JSON.stringify({
 						id: data.id,
