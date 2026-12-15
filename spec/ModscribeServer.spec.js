@@ -52,7 +52,7 @@ describe("ModscribeServer",()=>{
 		let modbusServer=new ModbusRTU.ServerTCP(handlers,{port: 8502});
 		await awaitEvent(modbusServer,"initialized",{rejectOn: "serverError"});
 
-		let server=new ModscribeServer();
+		let server=new ModscribeServer({pollInterval: 100});
 		await server.listen(8080);
 
 		let client=await connectWebSocketJsonRpcClient("ws://localhost:8080");

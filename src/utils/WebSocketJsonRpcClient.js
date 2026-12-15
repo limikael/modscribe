@@ -72,6 +72,13 @@ export default class WebSocketJsonRpcClient extends EventTarget {
         this.ws.close();
         this.ws=undefined;
     }
+
+    isOpen() {
+        if (!this.ws)
+            return false;
+
+        return (this.ws.readyState==WebSocket.OPEN);
+    }
 }
 
 export async function connectWebSocketJsonRpcClient(url) {

@@ -1,7 +1,7 @@
 import WebSocketJsonRpcServer from "../utils/WebSocketJsonRpcServer.js";
 import ModbusRTU from "modbus-serial";
 import ModbusWatch from "./ModbusWatch.js";
-import {modbusRead} from "../utils/modbus-util.js";
+import {modbusRead, modbusWrite} from "../utils/modbus-util.js";
 
 class ModscribeServerHandler {
 	constructor(server, ws, request) {
@@ -31,18 +31,26 @@ class ModscribeServerHandler {
 		return value;
 	}
 
-	async modbusWrite({host, port, deviceId, address, value}) {
+	async modbusWrite({host, port, deviceId, address, value, readback}) {
 		let modbusClient=new ModbusRTU();
 		modbusClient.setID(deviceId);
 		await modbusClient.connectTCP(host,{port: port});
 		address=Number(address);
 		//console.log("writing");
-		await modbusClient.writeRegister(address-400001,value);
+		//await modbusClient.writeRegister(address-400001,value);
+		await modbusWrite(modbusClient,address,value);
+
+		let res;
+		if (readback)
+			res=await modbusRead(modbusClient,address);
+
 		await modbusClient.close();
+
+		return res;
 	}
 
 	async createWatch({host, port, deviceId, address}) {
-		let watch=new ModbusWatch({host, port, deviceId, address});
+		let watch=new ModbusWatch({host, port, deviceId, address, pollInterval: this.server.pollInterval});
 		watch.id=crypto.randomUUID();
 		watch.addEventListener("change",this._handleWatchChange);
 		this.watches[watch.id]=watch;
@@ -62,12 +70,19 @@ class ModscribeServerHandler {
 	_handleWatchChange=ev=>{
 		let watch=ev.target;
 		//console.log("watch change, t="+ev.target.value);
-		this.ws.dispatchRemoteEvent(new CustomEvent("watchChange",{detail: {value: watch.value}}));
+		this.ws.dispatchRemoteEvent(new CustomEvent("watchChange",{detail: {
+			watchId: watch.id,
+			value: watch.value,
+		}}));
 	}
 }
 
 export default class ModscribeServer {
-	constructor() {
+	constructor({pollInterval}={}) {
+		this.pollInterval=pollInterval;
+		if (!this.pollInterval)
+			this.pollInterval=1000;
+
 		this.rpcServer=new WebSocketJsonRpcServer(this.createHandler);
 	}
 
@@ -86,4 +101,10 @@ export default class ModscribeServer {
 	async close() {
 		await this.rpcServer.close();
 	}
+}
+
+export async function modscribeCreateListeningServer(port) {
+	let server=new ModscribeServer();
+	await server.listen(port);
+	return server;
 }
